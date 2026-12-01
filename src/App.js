@@ -111,50 +111,30 @@ export default function App() {
       </div>
     );
 
-  // 6. The "FIBA Elite" Render
+   // 6. The "FIBA Elite" Render
   return (
     <div className="min-h-screen bg-[#121212] text-white flex flex-col items-center justify-start p-6 font-sans">
       <div className="w-full max-w-md flex flex-col gap-6">
-          return (
-          <div className="min-h-screen bg-[#121212] text-white flex flex-col items-center justify-start p-6 font-sans">
-            <div className="w-full max-w-md flex flex-col gap-6">
-              <Scoreboard
-                correctCount={correctCount}
-                totalAttempted={totalAttempted}
-              />
-      
-              <QuestionCard
-                question={currentQuestion}
-                timeLeft={timeLeft}
-                selectedAnswer={selectedAnswer}
-                onAnswer={handleAnswer}
-              />
-      
-              {(selectedAnswer !== null || timeLeft === 0) && (
-                <DecisionFeedback
-                  selectedAnswer={selectedAnswer}
-                  isCorrect={isCorrect}
-                  reference={currentQuestion.reference}
-                  onNext={nextQuestion}
-                />
-              )}
-      
-              {/* Suggestion Link */}
-              <div className="mt-8 text-center">
-                <p className="text-gray-600 text-[10px] uppercase tracking-widest mb-3 font-bold">
-                  Found a tricky play?
-                </p>
-                <a
-                  href="mailto:madicrowleylong@gmail.com?subject=FIBA Quiz Suggestion&body=Question: %0D%0A%0D%0AAnswer: %0D%0AReference:"
-                  className="inline-block border border-[#333] text-gray-500 px-6 py-2 rounded-full text-[10px] font-black uppercase tracking-widest hover:border-[#d4af37] hover:text-[#d4af37] transition-all"
-                >
-                  Submit a Question
-                </a>
-              </div>
-            </div>
-          </div>
-        );
+        <Scoreboard
+          correctCount={correctCount}
+          totalAttempted={totalAttempted}
+        />
 
+        <QuestionCard
+          question={currentQuestion}
+          timeLeft={timeLeft}
+          selectedAnswer={selectedAnswer}
+          onAnswer={handleAnswer}
+        />
+
+        {(selectedAnswer !== null || timeLeft === 0) && (
+          <DecisionFeedback
+            selectedAnswer={selectedAnswer}
+            isCorrect={isCorrect}
+            reference={currentQuestion.reference}
+            onNext={nextQuestion}
+          />
+        )}
 
         {/* Suggestion Link */}
         <div className="mt-8 text-center">
@@ -172,3 +152,4 @@ export default function App() {
     </div>
   );
 }
+

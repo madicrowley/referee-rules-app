@@ -1,10 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { createClient } from "@supabase/supabase-js";
-
-// 1. Configuration
-const supabaseUrl = "https://ocopkevjejseccccmvxf.supabase.co";
-const supabaseAnonKey = "sb_publishable_VzexdmNc7smi7TI6-T_f5A_nIclWeTj";
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
+import { supabase } from "./lib/supabaseClient";
 
 export default function App() {
   // 2. State Management

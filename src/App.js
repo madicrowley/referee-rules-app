@@ -77,25 +77,87 @@ export default function App() {
   useEffect(() => {
     let timer;
     if (timerActive && timeLeft > 0 && selectedAnswer === null) {
-      timer = setInterval(() => {
-        setTimeLeft((prev) => prev - 1);
-      }, 1000);
+      timer = seconst SHOT_CLOCK_SECONDS = 10;
+
+function shuffleArray(items) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+export default function App() {
+  // 2. State Management
+  const [questions, setQuestions] = useState([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [selectedAnswer, setSelectedAnswer] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [totalAttempted, setTotalAttempted] = useState(0);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(SHOT_CLOCK_SECONDS);
+
+  // Derived values (computed instead of stored in state)
+  const currentQuestion = questions[currentIndex];
+  const isAnswered = selectedAnswer !== null;
+  const isCorrect = isAnswered && selectedAnswer === currentQuestion?.answer;
+  const isTimerRunning =
+    !loading && questions.length > 0 && !isAnswered && timeLeft > 0;
+
+  const nextQuestion = () => {
+    setSelectedAnswer(null);
+    setTimeLeft(SHOT_CLOCK_SECONDS);
+    setCurrentIndex((prev) => (prev + 1) % questions.length);
+  };
+
+  const handleAnswer = useCallback(
+    (choice) => {
+      if (selectedAnswer !== null || !currentQuestion) return;
+
+      setSelectedAnswer(choice);
+      setTotalAttempted((prev) => prev + 1);
+      if (choice !== null && choice === currentQuestion.answer) {
+        setCorrectCount((prev) => prev + 1);
+      }
+    },
+    [selectedAnswer, currentQuestion]
+  );
+
+  // Fetch Questions from Supabase
+  useEffect(() => {
+    async function getQuestions() {
+      const { data, error } = await supabase.from("questions").select("*");
+      if (error) {
+        console.error("Error:", error);
+      } else {
+        setQuestions(shuffleArray(data));
+      }
+
+      setLoading(false);
     }
-    // ONLY trigger handleAnswer if time is 0 AND we haven't picked an answer yet
-    else if (timeLeft === 0 && selectedAnswer === null && timerActive) {
-      handleAnswer(null);
-    }
+    getQuestions();
+  }, []);
+
+  // Shot Clock Countdown Logic
+  // Tick down once per second without recreating the interval on every tick
+  useEffect(() => {
+    if (!isTimerRunning) return;
+
+    const timer = setInterval(() => {
+      setTimeLeft((prev) => Math.max(0, prev - 1));
+    }, 1000);
 
     return () => clearInterval(timer);
-  }, [timerActive, timeLeft, selectedAnswer, handleAnswer]);
+  }, [isTimerRunning]);
 
-  // Reset Timer when Question Changes
+  // Trigger violation when clock reaches 0
   useEffect(() => {
-    if (!loading && questions.length > 0) {
-      setTimeLeft(10);
-      setTimerActive(true);
+    if (timeLeft === 0 && !isAnswered && !loading && questions.length > 0) {
+      handleAnswer(null);
     }
-  }, [currentIndex, loading, questions.length]);
+  }, [timeLeft, isAnswered, loading, questions.length, handleAnswer]);
+
 
   // 5. Early Returns (Safety Checks)
   if (loading)

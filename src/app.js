@@ -5,57 +5,53 @@ import { createClient } from "@supabase/supabase-js";
 const supabaseUrl = "https://ocopkevjejseccccmvxf.supabase.co";
 const supabaseAnonKey = "sb_publishable_VzexdmNc7smi7TI6-T_f5A_nIclWeTj";
 const supabase = createClient(supabaseUrl, supabaseAnonKey);
+const SHOT_CLOCK_SECONDS = 10;
+
+function shuffleArray(items) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
 
 export default function App() {
   // 2. State Management
   const [questions, setQuestions] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState(null);
-  const [isCorrect, setIsCorrect] = useState(null);
   const [loading, setLoading] = useState(true);
   const [totalAttempted, setTotalAttempted] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(SHOT_CLOCK_SECONDS);
 
-  // Timer States
-  const [timeLeft, setTimeLeft] = useState(10);
-  const [timerActive, setTimerActive] = useState(false);
-
-  // 3. Hooks (The Rules: No early returns before these!)
-  // 4. Game Logic
+  // Derived values (computed instead of stored in state)
   const currentQuestion = questions[currentIndex];
+  const isAnswered = selectedAnswer !== null;
+  const isCorrect = isAnswered && selectedAnswer === currentQuestion?.answer;
+  const isTimerRunning =
+    !loading && questions.length > 0 && !isAnswered && timeLeft > 0;
 
   const nextQuestion = () => {
     setSelectedAnswer(null);
-    setIsCorrect(null);
-    setTimeLeft(10);
-    setTimerActive(true);
+    setTimeLeft(SHOT_CLOCK_SECONDS);
     setCurrentIndex((prev) => (prev + 1) % questions.length);
   };
 
-  // Wrap this function in useCallback
   const handleAnswer = useCallback(
     (choice) => {
-      // 1. STOPS the double-count: If we already have a selection, STOP.
-      if (selectedAnswer !== null) return;
+      if (selectedAnswer !== null || !currentQuestion) return;
 
-      // 2. STOP the timer immediately
-      setTimerActive(false);
-
-      // 3. Set the selection (even if it's null)
       setSelectedAnswer(choice);
-
-      // 4. Calculate correctness
-      const correct = choice !== null && choice === currentQuestion.answer;
-      setIsCorrect(correct);
-
-      // 5. Update Stats (ONLY if this is the first time we're answering this question)
       setTotalAttempted((prev) => prev + 1);
-      if (correct) {
+      if (choice !== null && choice === currentQuestion.answer) {
         setCorrectCount((prev) => prev + 1);
       }
     },
-    [selectedAnswer, currentQuestion, setCorrectCount, setTotalAttempted]
+    [selectedAnswer, currentQuestion]
   );
+
 
   // Fetch Questions from Supabase
   useEffect(() => {
@@ -64,38 +60,34 @@ export default function App() {
       if (error) {
         console.error("Error:", error);
       } else {
-        // SHUFFLE LOGIC: Sort the data randomly before saving to state
-        const shuffled = [...data].sort(() => Math.random() - 0.5);
-        setQuestions(shuffled);
+        setQuestions(shuffleArray(data));
       }
+
       setLoading(false);
     }
     getQuestions();
   }, []);
 
   // Shot Clock Countdown Logic
+
+  // Tick down once per second without recreating the interval on every tick
   useEffect(() => {
-    let timer;
-    if (timerActive && timeLeft > 0 && selectedAnswer === null) {
-      timer = setInterval(() => {
-        setTimeLeft((prev) => prev - 1);
-      }, 1000);
-    }
-    // ONLY trigger handleAnswer if time is 0 AND we haven't picked an answer yet
-    else if (timeLeft === 0 && selectedAnswer === null && timerActive) {
-      handleAnswer(null);
-    }
+    if (!isTimerRunning) return;
+
+    const timer = setInterval(() => {
+      setTimeLeft((prev) => Math.max(0, prev - 1));
+    }, 1000);
 
     return () => clearInterval(timer);
-  }, [timerActive, timeLeft, selectedAnswer, handleAnswer]);
+  }, [isTimerRunning]);
 
-  // Reset Timer when Question Changes
+  // Trigger violation when clock reaches 0
   useEffect(() => {
-    if (!loading && questions.length > 0) {
-      setTimeLeft(10);
-      setTimerActive(true);
+    if (timeLeft === 0 && !isAnswered && !loading && questions.length > 0) {
+      handleAnswer(null);
     }
-  }, [currentIndex, loading, questions.length]);
+  }, [timeLeft, isAnswered, loading, questions.length, handleAnswer]);
+
 
   // 5. Early Returns (Safety Checks)
   if (loading)
@@ -183,7 +175,7 @@ export default function App() {
               disabled={selectedAnswer !== null || timeLeft === 0}
               className={`py-4 px-6 rounded-lg font-bold tracking-widest transition-all duration-300 border-2
                 ${
-                  selectedAnswer === true
+                  selectedAnswer === false
                     ? "bg-[#d4af37] border-[#d4af37] text-black scale-95"
                     : timeLeft === 0 && selectedAnswer === null
                     ? "bg-transparent border-[#222] text-gray-700 opacity-30 cursor-not-allowed" // NEW: Visual lockout style

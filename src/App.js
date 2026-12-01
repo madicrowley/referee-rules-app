@@ -1,6 +1,11 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { supabase } from "./lib/supabaseClient";
 
+import Scoreboard from "./components/Scoreboard";
+import QuestionCard from "./components/QuestionCard";
+import DecisionFeedback from "./components/DecisionFeedback";
+
+
 export default function App() {
   // 2. State Management
   const [questions, setQuestions] = useState([]);

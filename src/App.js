@@ -58,25 +58,54 @@ export default function App() {
   }, []);
 
   const loadQuestions = useCallback(async (sport) => {
-    setLoading(true);
-    setErrorMessage("");
+  setLoading(true);
+  setErrorMessage("");
 
-    const { data, error } = await supabase
+  try {
+    const { data, error, status, statusText } = await supabase
       .from("questions")
       .select("*")
       .eq("sport", sport);
 
     if (error) {
-      console.error("Unable to load questions:", error);
+      console.error("Supabase query failed:", {
+        sport,
+        status,
+        statusText,
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
+
       setQuestions([]);
-      setErrorMessage("QUESTIONS COULD NOT BE LOADED. PLEASE TRY AGAIN.");
-      setLoading(false);
+      setErrorMessage(
+        `QUESTIONS COULD NOT BE LOADED: ${error.message}`
+      );
       return;
     }
 
+    console.log("Supabase query succeeded:", {
+      sport,
+      status,
+      questionCount: data?.length ?? 0,
+      questions: data,
+    });
+
     setQuestions(shuffleArray(data ?? []));
+  } catch (error) {
+    console.error("Unexpected question-loading error:", error);
+
+    setQuestions([]);
+    setErrorMessage(
+      `QUESTIONS COULD NOT BE LOADED: ${
+        error instanceof Error ? error.message : "Unexpected error"
+      }`
+    );
+  } finally {
     setLoading(false);
-  }, []);
+  }
+}, []);
 
   useEffect(() => {
     resetQuiz();

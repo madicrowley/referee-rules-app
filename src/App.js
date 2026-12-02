@@ -1,11 +1,16 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { supabase } from "./lib/supabaseClient";
+import { supabase } from "./lib/SupabaseClient";
 
 import Scoreboard from "./components/Scoreboard";
 import QuestionCard from "./components/QuestionCard";
 import DecisionFeedback from "./components/DecisionFeedback";
 
 const SHOT_CLOCK_SECONDS = 10;
+const SPORTS = [
+  { id: "basketball", label: "Basketball (FIBA)" },
+  { id: "afl", label: "Australian Football (AFL)" },
+  { id: "ice_hockey", label: "Ice Hockey (IIHF)" },
+];
 
 function shuffleArray(items) {
   const copy = [...items];
@@ -102,6 +107,16 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#121212] text-white flex flex-col items-center justify-start p-6 font-sans">
       <div className="w-full max-w-md flex flex-col gap-6">
+
+        <QuizFilters
+          sports={SPORTS}
+          selectedSport={selectedSport}
+          onSportChange={setSelectedSport}
+          topics={availableTopics}
+          selectedTopic={selectedTopic}
+          onTopicChange={handleTopicChange}
+        />
+    
         <Scoreboard
           correctCount={correctCount}
           totalAttempted={totalAttempted}

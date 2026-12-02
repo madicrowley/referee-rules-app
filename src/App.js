@@ -80,7 +80,7 @@ export default function App() {
 
       setQuestions([]);
       setErrorMessage(
-        `QUESTIONS COULD NOT BE LOADED: ${error.message}`
+        `QUESTIONS COULD NOT BE LOADED: PLEASE TRY AGAIN.`
       );
       return;
     }

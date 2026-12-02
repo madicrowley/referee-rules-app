@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { supabase } from "./lib/SupabaseClient";
 
 import DecisionFeedback from "./components/DecisionFeedback";
@@ -8,7 +8,6 @@ import Scoreboard from "./components/Scoreboard";
 
 const SHOT_CLOCK_SECONDS = 10;
 const DEFAULT_SPORT = "basketball";
-const ALL_TOPICS = "all";
 
 const SPORTS = [
   { id: "basketball", label: "Basketball (FIBA)" },
@@ -30,30 +29,24 @@ function shuffleArray(items) {
   return shuffledItems;
 }
 
-function getTopics(questions, sport) {
-  return [
-    ...new Set(
-      questions
-        .filter((question) => question.sport === sport)
-        .map((question) => question.topic)
-        .filter(Boolean)
-    ),
-  ].sort();
+function normalizeSport(value) {
+  return String(value ?? "basketball")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
 }
 
-function filterQuestions(questions, sport, topic) {
-  return questions.filter((question) => {
-    const matchesSport = question.sport === sport;
-    const matchesTopic = topic === ALL_TOPICS || question.topic === topic;
-    return matchesSport && matchesTopic;
-  });
+function filterQuestionsBySport(questions, sport) {
+  const normalizedSport = normalizeSport(sport);
+  return questions.filter(
+    (question) => normalizeSport(question.sport) === normalizedSport
+  );
 }
 
 export default function App() {
   const [allQuestions, setAllQuestions] = useState([]);
   const [questions, setQuestions] = useState([]);
   const [selectedSport, setSelectedSport] = useState(DEFAULT_SPORT);
-  const [selectedTopic, setSelectedTopic] = useState(ALL_TOPICS);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -61,10 +54,6 @@ export default function App() {
   const [correctCount, setCorrectCount] = useState(0);
   const [timeLeft, setTimeLeft] = useState(SHOT_CLOCK_SECONDS);
 
-  const availableTopics = useMemo(
-    () => getTopics(allQuestions, selectedSport),
-    [allQuestions, selectedSport]
-  );
 
   const currentQuestion = questions[currentIndex];
   const isAnswered = selectedAnswer !== null;
@@ -83,25 +72,12 @@ export default function App() {
     setCorrectCount(0);
   }, []);
 
-  const applyFilters = useCallback(
-    (sport, topic) => {
-      const filteredQuestions = filterQuestions(allQuestions, sport, topic);
-      setQuestions(shuffleArray(filteredQuestions));
-      resetQuestion();
-      resetScore();
-    },
-    [allQuestions, resetQuestion, resetScore]
-  );
-
   const handleSportChange = (sport) => {
+    const sportQuestions = filterQuestionsBySport(allQuestions, sport);
     setSelectedSport(sport);
-    setSelectedTopic(ALL_TOPICS);
-    applyFilters(sport, ALL_TOPICS);
-  };
-
-  const handleTopicChange = (topic) => {
-    setSelectedTopic(topic);
-    applyFilters(selectedSport, topic);
+    setQuestions(shuffleArray(sportQuestions));
+    resetQuestion();
+    resetScore();
   };
 
   const nextQuestion = () => {
@@ -140,7 +116,7 @@ export default function App() {
       setAllQuestions(loadedQuestions);
       setQuestions(
         shuffleArray(
-          filterQuestions(loadedQuestions, DEFAULT_SPORT, ALL_TOPICS)
+          filterQuestionsBySport(loadedQuestions, DEFAULT_SPORT)
         )
       );
       setLoading(false);
@@ -180,14 +156,11 @@ export default function App() {
           sports={SPORTS}
           selectedSport={selectedSport}
           onSportChange={handleSportChange}
-          topics={availableTopics}
-          selectedTopic={selectedTopic}
-          onTopicChange={handleTopicChange}
         />
 
         {!currentQuestion ? (
           <div className="text-center font-bold">
-            NO QUESTIONS FOUND FOR THESE FILTERS.
+            NO QUESTIONS FOUND FOR THIS SPORT.
           </div>
         ) : (
           <>

@@ -10,9 +10,9 @@ const SHOT_CLOCK_SECONDS = 10;
 const DEFAULT_SPORT = "basketball";
 
 const SPORTS = [
-  { id: "basketball", label: "Basketball (FIBA)" },
-  { id: "afl", label: "Australian Football (AFL)" },
-  { id: "ice_hockey", label: "Ice Hockey (IIHF)" },
+  { id: "basketball", label: "Basketball" },
+  { id: "afl", label: "Australian Football" },
+  { id: "ice_hockey", label: "Ice Hockey" },
 ];
 
 function shuffleArray(items) {
@@ -29,117 +29,100 @@ function shuffleArray(items) {
   return shuffledItems;
 }
 
-function normalizeSport(value) {
-  return String(value ?? "basketball")
-    .trim()
-    .toLowerCase()
-    .replace(/[\s-]+/g, "_");
-}
-
-function filterQuestionsBySport(questions, sport) {
-  const normalizedSport = normalizeSport(sport);
-  return questions.filter(
-    (question) => normalizeSport(question.sport) === normalizedSport
-  );
-}
-
 export default function App() {
-  const [allQuestions, setAllQuestions] = useState([]);
   const [questions, setQuestions] = useState([]);
   const [selectedSport, setSelectedSport] = useState(DEFAULT_SPORT);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState(null);
+  const [hasTimedOut, setHasTimedOut] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
   const [totalAttempted, setTotalAttempted] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [timeLeft, setTimeLeft] = useState(SHOT_CLOCK_SECONDS);
 
-
   const currentQuestion = questions[currentIndex];
-  const isAnswered = selectedAnswer !== null;
-  const isCorrect = isAnswered && selectedAnswer === currentQuestion?.answer;
+  const isComplete = selectedAnswer !== null || hasTimedOut;
+  const isCorrect =
+    selectedAnswer !== null && selectedAnswer === currentQuestion?.answer;
   const isTimerRunning =
-    !loading && questions.length > 0 && !isAnswered && timeLeft > 0;
+    !loading && Boolean(currentQuestion) && !isComplete && timeLeft > 0;
 
-  const resetQuestion = useCallback(() => {
+  const resetQuiz = useCallback(() => {
     setCurrentIndex(0);
     setSelectedAnswer(null);
+    setHasTimedOut(false);
     setTimeLeft(SHOT_CLOCK_SECONDS);
-  }, []);
-
-  const resetScore = useCallback(() => {
     setTotalAttempted(0);
     setCorrectCount(0);
   }, []);
 
+  const loadQuestions = useCallback(async (sport) => {
+    setLoading(true);
+    setErrorMessage("");
+
+    const { data, error } = await supabase
+      .from("questions")
+      .select("id, question, answer, reference, category, sport")
+      .eq("sport", sport);
+
+    if (error) {
+      console.error("Unable to load questions:", error);
+      setQuestions([]);
+      setErrorMessage("QUESTIONS COULD NOT BE LOADED. PLEASE TRY AGAIN.");
+      setLoading(false);
+      return;
+    }
+
+    setQuestions(shuffleArray(data ?? []));
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    resetQuiz();
+    loadQuestions(selectedSport);
+  }, [selectedSport, loadQuestions, resetQuiz]);
+
+  useEffect(() => {
+    if (!isTimerRunning) return undefined;
+
+    const timer = window.setInterval(() => {
+      setTimeLeft((previousTime) => Math.max(0, previousTime - 1));
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [isTimerRunning]);
+
+  useEffect(() => {
+    if (timeLeft !== 0 || isComplete || loading || !currentQuestion) return;
+
+    setHasTimedOut(true);
+    setTotalAttempted((previousTotal) => previousTotal + 1);
+  }, [timeLeft, isComplete, loading, currentQuestion]);
+
+  const handleAnswer = (choice) => {
+    if (isComplete || !currentQuestion) return;
+
+    setSelectedAnswer(choice);
+    setTotalAttempted((previousTotal) => previousTotal + 1);
+
+    if (choice === currentQuestion.answer) {
+      setCorrectCount((previousCount) => previousCount + 1);
+    }
+  };
+
   const handleSportChange = (sport) => {
-    const sportQuestions = filterQuestionsBySport(allQuestions, sport);
     setSelectedSport(sport);
-    setQuestions(shuffleArray(sportQuestions));
-    resetQuestion();
-    resetScore();
   };
 
   const nextQuestion = () => {
     setSelectedAnswer(null);
+    setHasTimedOut(false);
     setTimeLeft(SHOT_CLOCK_SECONDS);
     setCurrentIndex((previousIndex) =>
       (previousIndex + 1) % questions.length
     );
   };
-
-  const handleAnswer = useCallback(
-    (choice) => {
-      if (selectedAnswer !== null || !currentQuestion) return;
-
-      setSelectedAnswer(choice);
-      setTotalAttempted((previousTotal) => previousTotal + 1);
-
-      if (choice !== null && choice === currentQuestion.answer) {
-        setCorrectCount((previousCount) => previousCount + 1);
-      }
-    },
-    [currentQuestion, selectedAnswer]
-  );
-
-  useEffect(() => {
-    async function getQuestions() {
-      const { data, error } = await supabase.from("questions").select("*");
-
-      if (error) {
-        console.error("Unable to load questions:", error);
-        setLoading(false);
-        return;
-      }
-
-      const loadedQuestions = data ?? [];
-      setAllQuestions(loadedQuestions);
-      setQuestions(
-        shuffleArray(
-          filterQuestionsBySport(loadedQuestions, DEFAULT_SPORT)
-        )
-      );
-      setLoading(false);
-    }
-
-    getQuestions();
-  }, []);
-
-  useEffect(() => {
-    if (!isTimerRunning) return undefined;
-
-    const timer = setInterval(() => {
-      setTimeLeft((previousTime) => Math.max(0, previousTime - 1));
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [isTimerRunning]);
-
-  useEffect(() => {
-    if (timeLeft === 0 && !isAnswered && !loading && questions.length > 0) {
-      handleAnswer(null);
-    }
-  }, [timeLeft, isAnswered, loading, questions.length, handleAnswer]);
 
   if (loading) {
     return (
@@ -158,7 +141,11 @@ export default function App() {
           onSportChange={handleSportChange}
         />
 
-        {!currentQuestion ? (
+        {errorMessage ? (
+          <div className="text-center font-bold text-red-400">
+            {errorMessage}
+          </div>
+        ) : !currentQuestion ? (
           <div className="text-center font-bold">
             NO QUESTIONS FOUND FOR THIS SPORT.
           </div>
@@ -176,7 +163,7 @@ export default function App() {
               onAnswer={handleAnswer}
             />
 
-            {(selectedAnswer !== null || timeLeft === 0) && (
+            {isComplete && (
               <DecisionFeedback
                 selectedAnswer={selectedAnswer}
                 isCorrect={isCorrect}

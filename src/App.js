@@ -5,79 +5,7 @@ import Scoreboard from "./components/Scoreboard";
 import QuestionCard from "./components/QuestionCard";
 import DecisionFeedback from "./components/DecisionFeedback";
 
-
-export default function App() {
-  // 2. State Management
-  const [questions, setQuestions] = useState([]);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [selectedAnswer, setSelectedAnswer] = useState(null);
-  const [isCorrect, setIsCorrect] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [totalAttempted, setTotalAttempted] = useState(0);
-  const [correctCount, setCorrectCount] = useState(0);
-
-  // Timer States
-  const [timeLeft, setTimeLeft] = useState(10);
-  const [timerActive, setTimerActive] = useState(false);
-
-  // 3. Hooks (The Rules: No early returns before these!)
-  // 4. Game Logic
-  const currentQuestion = questions[currentIndex];
-
-  const nextQuestion = () => {
-    setSelectedAnswer(null);
-    setIsCorrect(null);
-    setTimeLeft(10);
-    setTimerActive(true);
-    setCurrentIndex((prev) => (prev + 1) % questions.length);
-  };
-
-  // Wrap this function in useCallback
-  const handleAnswer = useCallback(
-    (choice) => {
-      // 1. STOPS the double-count: If we already have a selection, STOP.
-      if (selectedAnswer !== null) return;
-
-      // 2. STOP the timer immediately
-      setTimerActive(false);
-
-      // 3. Set the selection (even if it's null)
-      setSelectedAnswer(choice);
-
-      // 4. Calculate correctness
-      const correct = choice !== null && choice === currentQuestion.answer;
-      setIsCorrect(correct);
-
-      // 5. Update Stats (ONLY if this is the first time we're answering this question)
-      setTotalAttempted((prev) => prev + 1);
-      if (correct) {
-        setCorrectCount((prev) => prev + 1);
-      }
-    },
-    [selectedAnswer, currentQuestion, setCorrectCount, setTotalAttempted]
-  );
-
-  // Fetch Questions from Supabase
-  useEffect(() => {
-    async function getQuestions() {
-      const { data, error } = await supabase.from("questions").select("*");
-      if (error) {
-        console.error("Error:", error);
-      } else {
-        // SHUFFLE LOGIC: Sort the data randomly before saving to state
-        const shuffled = [...data].sort(() => Math.random() - 0.5);
-        setQuestions(shuffled);
-      }
-      setLoading(false);
-    }
-    getQuestions();
-  }, []);
-
-  // Shot Clock Countdown Logic
-  useEffect(() => {
-    let timer;
-    if (timerActive && timeLeft > 0 && selectedAnswer === null) {
-      timer = seconst SHOT_CLOCK_SECONDS = 10;
+const SHOT_CLOCK_SECONDS = 10;
 
 function shuffleArray(items) {
   const copy = [...items];
@@ -89,7 +17,6 @@ function shuffleArray(items) {
 }
 
 export default function App() {
-  // 2. State Management
   const [questions, setQuestions] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState(null);
@@ -133,13 +60,11 @@ export default function App() {
       } else {
         setQuestions(shuffleArray(data));
       }
-
       setLoading(false);
     }
     getQuestions();
   }, []);
 
-  // Shot Clock Countdown Logic
   // Tick down once per second without recreating the interval on every tick
   useEffect(() => {
     if (!isTimerRunning) return;
@@ -158,22 +83,22 @@ export default function App() {
     }
   }, [timeLeft, isAnswered, loading, questions.length, handleAnswer]);
 
-
-  // 5. Early Returns (Safety Checks)
-  if (loading)
+  if (loading) {
     return (
       <div className="min-h-screen bg-[#121212] flex items-center justify-center text-[#d4af37] font-bold">
         WHISTLE BLOWING... LOADING RULES...
       </div>
     );
-  if (!currentQuestion)
+  }
+
+  if (!currentQuestion) {
     return (
       <div className="min-h-screen bg-[#121212] flex items-center justify-center text-white font-bold">
         NO QUESTIONS FOUND IN DATABASE.
       </div>
     );
+  }
 
-   // 6. The "FIBA Elite" Render
   return (
     <div className="min-h-screen bg-[#121212] text-white flex flex-col items-center justify-start p-6 font-sans">
       <div className="w-full max-w-md flex flex-col gap-6">
@@ -214,4 +139,3 @@ export default function App() {
     </div>
   );
 }
-

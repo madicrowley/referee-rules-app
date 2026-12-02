@@ -63,7 +63,7 @@ export default function App() {
 
     const { data, error } = await supabase
       .from("questions")
-      .select("id, question, answer, reference, category, sport")
+      .select("*")
       .eq("sport", sport);
 
     if (error) {

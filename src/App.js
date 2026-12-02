@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { supabase } from "./lib/SupabaseClient";
 
+import QuizFilters from "./components/QuizFilters";
 import Scoreboard from "./components/Scoreboard";
 import QuestionCard from "./components/QuestionCard";
 import DecisionFeedback from "./components/DecisionFeedback";

@@ -5,10 +5,6 @@ export default function QuizFilters({
   selectedSport,
   onSportChange,
 }) {
-  const handleSportChange = (event) => {
-    onSportChange(event.target.value);
-  };
-
   return (
     <div className="w-full">
       <label
@@ -22,7 +18,7 @@ export default function QuizFilters({
         id="sport-select"
         aria-label="Select sport"
         value={selectedSport}
-        onChange={handleSportChange}
+        onChange={(event) => onSportChange(event.target.value)}
         className="w-full rounded-lg border border-[#333] bg-[#1e1e1e] px-3 py-2.5 text-xs font-bold uppercase tracking-wider text-gray-200 focus:border-[#d4af37] focus:outline-none"
       >
         {sports.map(({ id, label }) => (

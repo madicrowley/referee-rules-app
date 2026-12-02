@@ -1,37 +1,33 @@
 import React from "react";
 
 export default function QuizFilters({
-  sports,
+  sports = [],
   selectedSport,
   onSportChange,
-  topics,
-  selectedTopic,
-  onTopicChange,
 }) {
+  const handleSportChange = (event) => {
+    onSportChange(event.target.value);
+  };
+
   return (
-    <div className="grid grid-cols-2 gap-3">
-      <select
-        aria-label="Select Sport"
-        value={selectedSport}
-        onChange={(e) => onSportChange(e.target.value)}
-        className="bg-[#1e1e1e] border border-[#333] text-gray-200 text-xs font-bold uppercase tracking-wider rounded-lg px-3 py-2.5 focus:outline-none focus:border-[#d4af37]"
+    <div className="w-full">
+      <label
+        htmlFor="sport-select"
+        className="mb-2 block text-[10px] font-bold uppercase tracking-widest text-gray-500"
       >
-        {sports.map((sport) => (
-          <option key={sport.id} value={sport.id}>
-            {sport.label}
-          </option>
-        ))}
-      </select>
+        Select sport
+      </label>
 
       <select
-        aria-label="Select Rule Topic"
-        value={selectedTopic}
-        onChange={(e) => onTopicChange(e.target.value)}
-        className="bg-[#1e1e1e] border border-[#333] text-gray-200 text-xs font-bold uppercase tracking-wider rounded-lg px-3 py-2.5 focus:outline-none focus:border-[#d4af37]"
+        id="sport-select"
+        aria-label="Select sport"
+        value={selectedSport}
+        onChange={handleSportChange}
+        className="w-full rounded-lg border border-[#333] bg-[#1e1e1e] px-3 py-2.5 text-xs font-bold uppercase tracking-wider text-gray-200 focus:border-[#d4af37] focus:outline-none"
       >
-        {topics.map((topic) => (
-          <option key={topic} value={topic}>
-            {topic === "ALL" ? "All Topics" : topic}
+        {sports.map(({ id, label }) => (
+          <option key={id} value={id}>
+            {label}
           </option>
         ))}
       </select>
